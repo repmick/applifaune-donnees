@@ -1,0 +1,7 @@
+{
+  "attributes": { "type": false, "id": false, "version": false, "changeset": false, "timestamp": false, "uid": false, "user": false, "way_nodes": false },
+  "linear_tags": ["highway", "waterway"],
+  "area_tags": ["landuse", "natural", "building"],
+  "exclude_tags": [],
+  "include_tags": []
+}

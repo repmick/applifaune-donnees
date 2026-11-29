@@ -1,0 +1,8 @@
+# Ce que les tuiles utilisent (même liste que la requête Overpass de l'appli, src/roads/roadTiles.js)
+w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,road,residential,living_street
+w/building
+r/building
+wr/landuse=forest,residential,commercial,retail,meadow,farmland,grass
+wr/natural=wood,grassland
+w/waterway=river,stream,canal
+n/place=city,town,village,suburb

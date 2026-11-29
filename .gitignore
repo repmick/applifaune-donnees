@@ -1,0 +1,8 @@
+# Produits de la fabrication (jamais dans le dépôt)
+site/
+bandes/
+journaux/
+*.osm.pbf
+bandes.json
+coeurs.txt
+carte.md5

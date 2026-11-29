@@ -1,0 +1,94 @@
+# Tuiles de routes d'APPLIFAUNE : fabriquées chaque mois à partir d'OpenStreetMap (Geofabrik), publiées sur GitHub Pages.
+# Les tuiles ne sont jamais enregistrées dans le dépôt : chaque publication remplace tout le site.
+# Lancer à la main : onglet Actions → « Tuiles » → Run workflow (zone « corse » pour un essai rapide).
+name: Tuiles
+
+on:
+  schedule:
+    - cron: '0 4 3 * *' # le 3 de chaque mois, à 4 h (heure de Londres)
+  workflow_dispatch:
+    inputs:
+      zone:
+        description: 'Zone à fabriquer'
+        type: choice
+        options: [france, corse]
+        default: france
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tuiles
+  cancel-in-progress: false
+
+jobs:
+  fabriquer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      ZONE: ${{ inputs.zone || 'france' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Faire de la place sur le disque
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h .
+
+      - name: Installer osmium
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q osmium-tool
+          osmium --version | head -1
+
+      - name: Télécharger la carte (Geofabrik)
+        run: |
+          URL=$(node -p "require('./fabriquer/zones.json')[process.env.ZONE].carte")
+          curl -L --fail --retry 3 -sS -A "applifaune-tuiles (github.com/repmick/applifaune-donnees)" -o carte.osm.pbf "$URL"
+          curl -L --fail --retry 3 -sS -A "applifaune-tuiles (github.com/repmick/applifaune-donnees)" -o carte.md5 "$URL.md5" || true
+          if [ -s carte.md5 ]; then echo "$(cut -d' ' -f1 carte.md5)  carte.osm.pbf" | md5sum -c -; fi
+          osmium fileinfo carte.osm.pbf | grep -E 'osmosis_replication_timestamp|Bounding' || true
+          ls -lh carte.osm.pbf
+
+      - name: Garder seulement routes, bâtiments, forêts, prés, cours d'eau et lieux
+        run: |
+          osmium tags-filter carte.osm.pbf -e fabriquer/filtre.txt -o filtre.osm.pbf --overwrite
+          rm carte.osm.pbf
+          ls -lh filtre.osm.pbf
+
+      - name: Découper en bandes
+        run: |
+          node fabriquer/bandes.mjs "$ZONE"
+          mkdir -p bandes
+          osmium extract -c bandes.json --strategy=smart filtre.osm.pbf --overwrite
+          rm filtre.osm.pbf
+          ls -lh bandes
+
+      - name: Fabriquer les tuiles (trois bandes à la fois)
+        run: |
+          mkdir -p site/v5 journaux
+          chmod +x fabriquer/bande.sh
+          xargs -P 3 -L 1 fabriquer/bande.sh < coeurs.txt
+          node fabriquer/index.mjs site "$ZONE"
+          du -sh site
+          for f in journaux/*.txt; do echo "$f : $(wc -l < "$f") lignes d'avertissement"; done
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publier:
+    needs: fabriquer
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - id: publication
+        uses: actions/deploy-pages@v4

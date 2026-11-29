@@ -1,0 +1,6 @@
+{
+  "name": "applifaune-donnees",
+  "private": true,
+  "type": "module",
+  "description": "Tuiles de routes d'APPLIFAUNE, fabriquées chaque mois à partir d'OpenStreetMap"
+}
