@@ -58,13 +58,27 @@ jobs:
 
       - name: Garder seulement routes, bâtiments, forêts, prés, cours d'eau et lieux
         run: |
-          osmium tags-filter carte.osm.pbf -e fabriquer/filtre.txt -o filtre.osm.pbf --overwrite
+          chmod +x fabriquer/*.sh
+          fabriquer/surveiller.sh & SURVEILLE=$!
+          osmium tags-filter carte.osm.pbf -e fabriquer/filtre.txt -o tri.osm.pbf --overwrite
           rm carte.osm.pbf
+          ls -lh tri.osm.pbf
+          kill $SURVEILLE
+
+      # Les numéros d'OpenStreetMap vont jusqu'à 13 milliards : osmium extract garde, pour chaque bande, des listes
+      # aussi longues (plus d'un gigaoctet chacune), et la machine (16 Go) s'arrêtait. Renumérotés 1, 2, 3…, ces listes
+      # deviennent environ 30 fois plus petites. Les numéros ne servent pas au calcul des tuiles.
+      - name: Renuméroter les objets
+        run: |
+          fabriquer/surveiller.sh & SURVEILLE=$!
+          osmium renumber tri.osm.pbf -o filtre.osm.pbf --overwrite
+          rm tri.osm.pbf
+          osmium fileinfo -e filtre.osm.pbf | grep -E 'Number of (nodes|ways|relations)|Largest' || true
           ls -lh filtre.osm.pbf
+          kill $SURVEILLE
 
       - name: Découper en bandes
         run: |
-          chmod +x fabriquer/*.sh
           fabriquer/surveiller.sh & SURVEILLE=$!
           node fabriquer/bandes.mjs "$ZONE"
           mkdir -p bandes
