@@ -64,17 +64,21 @@ jobs:
 
       - name: Découper en bandes
         run: |
+          chmod +x fabriquer/*.sh
+          fabriquer/surveiller.sh & SURVEILLE=$!
           node fabriquer/bandes.mjs "$ZONE"
           mkdir -p bandes
           osmium extract -c bandes.json --strategy=smart filtre.osm.pbf --overwrite
           rm filtre.osm.pbf
           ls -lh bandes
+          kill $SURVEILLE
 
-      - name: Fabriquer les tuiles (trois bandes à la fois)
+      - name: Fabriquer les tuiles (trois bandes à la fois, bloc par bloc)
         run: |
           mkdir -p site/v5 journaux
-          chmod +x fabriquer/bande.sh
-          xargs -P 3 -L 1 fabriquer/bande.sh < coeurs.txt
+          fabriquer/surveiller.sh & SURVEILLE=$!
+          xargs -P 3 -L 1 fabriquer/bande.sh < bandes.txt
+          kill $SURVEILLE
           node fabriquer/index.mjs site "$ZONE"
           du -sh site
           for f in journaux/*.txt; do echo "$f : $(wc -l < "$f") lignes d'avertissement"; done

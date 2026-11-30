@@ -4,5 +4,6 @@ bandes/
 journaux/
 *.osm.pbf
 bandes.json
-coeurs.txt
 carte.md5
+blocs/
+bandes.txt
