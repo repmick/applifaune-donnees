@@ -30,9 +30,9 @@ jobs:
     env:
       ZONE: ${{ inputs.zone || 'france' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -79,7 +79,7 @@ jobs:
           du -sh site
           for f in journaux/*.txt; do echo "$f : $(wc -l < "$f") lignes d'avertissement"; done
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
@@ -91,4 +91,4 @@ jobs:
       url: ${{ steps.publication.outputs.page_url }}
     steps:
       - id: publication
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
