@@ -55,6 +55,10 @@ jobs:
           if [ -s carte.md5 ]; then echo "$(cut -d' ' -f1 carte.md5)  carte.osm.pbf" | md5sum -c -; fi
           osmium fileinfo carte.osm.pbf | grep -E 'osmosis_replication_timestamp|Bounding' || true
           ls -lh carte.osm.pbf
+          # Contour de la carte : seules les tuiles entièrement dedans seront publiées (index.mjs)
+          CONTOUR=$(node -p "require('./fabriquer/zones.json')[process.env.ZONE].contour")
+          curl -L --fail --retry 3 -sS -A "applifaune-tuiles (github.com/repmick/applifaune-donnees)" -o contour.poly "$CONTOUR"
+          head -2 contour.poly
 
       - name: Garder seulement routes, bâtiments, forêts, prés, cours d'eau et lieux
         run: |
@@ -93,7 +97,7 @@ jobs:
           fabriquer/surveiller.sh & SURVEILLE=$!
           xargs -P 3 -L 1 fabriquer/bande.sh < bandes.txt
           kill $SURVEILLE
-          node fabriquer/index.mjs site "$ZONE"
+          node fabriquer/index.mjs site "$ZONE" contour.poly
           du -sh site
           for f in journaux/*.txt; do echo "$f : $(wc -l < "$f") lignes d'avertissement"; done
 
