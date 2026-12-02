@@ -4,6 +4,9 @@
 # Argument : nom de la bande (une ligne de bandes.txt)
 set -euo pipefail
 name="$1"
+# En cas d'erreur : le dire dans le journal de GitHub, avec la fin des messages d'osmium
+trap 'echo "ÉCHEC $name (ligne $LINENO)" >&2; tail -n 15 journaux/$name.*.txt >&2 || true' ERR
+mkdir -p "blocs/$name"
 osmium extract -c "blocs/$name.json" --strategy=smart "bandes/$name.osm.pbf" --overwrite \
   2> "journaux/$name.extract.txt"
 rm "bandes/$name.osm.pbf"
@@ -13,3 +16,4 @@ while read -r file s w n e <&3; do
     | node --max-old-space-size=3000 fabriquer/decouper.mjs "$s" "$w" "$n" "$e" site/v5
   rm "blocs/$name/$file"
 done 3< "blocs/$name.txt"
+echo "Bande $name terminée" >&2

@@ -34,6 +34,7 @@ for (let s = south, i = 0; s < north - 1e-9; s = round(s + BAND), i++) {
     extracts.push({ output: file, bbox: bbox(s, w, n, e) });
     cores.push(`${file} ${s} ${w} ${n} ${e}`);
   }
+  mkdirSync(`blocs/${name}`, { recursive: true }); // osmium extract ne crée pas le dossier de sortie
   writeFileSync(`blocs/${name}.json`, JSON.stringify({ directory: `blocs/${name}`, extracts }, null, 2));
   writeFileSync(`blocs/${name}.txt`, cores.join('\n') + '\n');
   blocks += extracts.length;
